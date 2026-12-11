@@ -20,7 +20,6 @@ Typing tutor for Windows in English and Lashon Hakodesh.
 ## Requirements
 
 - Windows 10 or 11 (64-bit)
-- Microsoft Edge WebView2 Runtime
 
 ## Installation
 
