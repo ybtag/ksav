@@ -1,0 +1,7 @@
+dist/
+src/bin/
+src/obj/
+installer/*.bmp
+installer/signing.json
+.vs/
+__pycache__/
