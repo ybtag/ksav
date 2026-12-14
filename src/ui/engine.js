@@ -8,13 +8,13 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],
 const host=window.chrome?.webview||null;
 let pendingLoad=null;
 if(host)host.addEventListener('message',e=>{if(e.data.cmd==='loaded'&&pendingLoad)pendingLoad(e.data.content);if(e.data.cmd==='saved')toast(L('Saved','נשמר'));if(e.data.cmd==='error')toast(e.data.content);});
-const DEFAULTS={uiLang:'en',theme:'system',lang:'en',layoutEn:'qwerty',input:'builtin',errors:'block',sound:true,errSound:true,showKb:true,showHands:true,fontSize:28,sefer:true,target:25,goal:15,unlockAll:false,caret:'block',fade:60,pacer:'off',scoring:'both'};
+const DEFAULTS={uiLang:'en',theme:'system',lang:'en',layoutEn:'qwerty',input:'builtin',errors:'block',sound:true,errSound:true,showKb:true,showHands:true,hands:'on',fontSize:28,sefer:true,target:25,goal:15,unlockAll:false,caret:'block',fade:60,pacer:'off',scoring:'both'};
 const newProfile=name=>({id:Date.now().toString(36)+rnd(1e6),name,settings:{...DEFAULTS},lessons:{},keys:{en:{},he:{}},sessions:[],texts:[],ach:{},best:{},groups:{},missed:{en:{},he:{}},books:{},library:[],strokes:0});
 let DB=null;
 const P=()=>DB.profiles.find(p=>p.id===DB.current), S=()=>P().settings;
 function validDB(d){return d&&d.app==='ksav'&&Array.isArray(d.profiles)&&d.profiles.length>0&&d.profiles.every(p=>p&&typeof p.id==='string'&&Array.isArray(p.sessions)&&p.settings);}
 function normalizeDB(d){
- d.profiles=d.profiles.map(p=>{const n={...newProfile(''),...p};n.name=String(p.name);n.settings={...DEFAULTS,...p.settings};n.keys={en:{},he:{},...p.keys};n.missed={en:{},he:{},...p.missed};return n;});
+ d.profiles=d.profiles.map(p=>{const n={...newProfile(''),...p};n.name=String(p.name);n.settings={...DEFAULTS,...p.settings};if(p.settings?.hands===undefined&&p.settings?.showHands===false)n.settings.hands='off';n.keys={en:{},he:{},...p.keys};n.missed={en:{},he:{},...p.missed};return n;});
  if(!d.profiles.some(p=>p.id===d.current))d.current=d.profiles[0].id;
  return d;}
 async function loadDB(){

@@ -8,6 +8,7 @@ Typing tutor for Windows in English and Lashon Hakodesh.
 
 - 30 lessons per language
 - Keyboard tour and letter group drills
+- On-screen hands that show which finger presses each key
 - Nekudos practice
 - Tanach and Mishnah texts
 - Custom texts and books (.txt, .epub)
@@ -23,7 +24,7 @@ Typing tutor for Windows in English and Lashon Hakodesh.
 
 ## Installation
 
-Download the installer from Releases.
+Download the installer from Releases. It can install for the current user or for all users.
 
 ## Building
 

@@ -79,7 +79,7 @@ sealed class MainForm : Form
         var name = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
         var env = web.CoreWebView2.Environment;
         var body = Resource("ui/" + name);
-        var type = Path.GetExtension(name) switch { ".html" => "text/html", ".css" => "text/css", ".js" => "text/javascript", _ => "application/octet-stream" };
+        var type = Path.GetExtension(name) switch { ".html" => "text/html", ".css" => "text/css", ".js" => "text/javascript", ".svg" => "image/svg+xml", _ => "application/octet-stream" };
         e.Response = body is null
             ? env.CreateWebResourceResponse(null, 404, "Not Found", "")
             : env.CreateWebResourceResponse(body, 200, "OK", $"Content-Type: {type}; charset=utf-8");

@@ -32,20 +32,23 @@ function keyboardHTML(lang,heat){
   return `<div class="key${c==='KeyF'||c==='KeyJ'?' bump':''}" data-code="${c}" style="--fc:var(--f${FINGERS[c]});${heat?'--h:'+(heat[ch]||0):''}" ${heat?`title="${esc(up)}: ${heat[ch+'_t']||'-'}"`:''}>${esc(up)}${corner?`<small>${esc(corner)}</small>`:''}</div>`;};
  const w=(t,px,code)=>`<div class="key wide" style="width:${px}px" ${code?`data-code="${code}"`:''}>${t}</div>`;
  return `<div class="kb${heat?' heat':''}" aria-hidden="true"><div class="kr">${ROWS[0].map(key).join('')}${w('⌫',88)}</div><div class="kr">${w('Tab',66)}${ROWS[1].map(key).join('')}</div><div class="kr">${w('Caps',80)}${ROWS[2].map(key).join('')}${w('Enter',100)}</div><div class="kr">${w('Shift',106,'ShiftLeft')}${ROWS[3].map(key).join('')}${w('Shift',124,'ShiftRight')}</div><div class="kr" style="justify-content:center">${w('',320,'Space')}${lang==='he'?w('AltGr',62,'AltRight'):''}</div></div>`;}
-function handsHTML(){
+function handsHTML(onKeyboard=true){
+ if(S().hands==='off')return '';
+ if(S().hands==='on'&&onKeyboard){requestAnimationFrame(()=>Hands.init());return '<div class="fname" id="fname"></div>';}
  const x=[8,40,72,104],fg=(f,x,y,h)=>`<rect class="fg" data-f="${f}" style="--fc:var(--f${f})" x="${x}" y="${y}" width="26" height="${h}" rx="13"/>`;
  const hand=(ids,hs)=>ids.map((f,i)=>fg(f,x[i],hs[i],62)).join(''),palm='<rect class="palm" x="8" y="62" width="122" height="38" rx="14"/>';
  return `<div class="hands" aria-hidden="true"><svg viewBox="0 0 170 100">${palm}${hand([0,1,2,3],[30,14,6,16])}${fg(8,134,58,42)}</svg><svg viewBox="0 0 170 100"><g transform="translate(32,0)">${palm}${hand([4,5,6,7],[16,6,14,30])}</g>${fg(8,10,58,42)}</svg></div><div class="fname" id="fname"></div>`;}
 function showNext(lang,ch){
  $$('.key.next').forEach(k=>k.classList.remove('next'));$$('.fg.on').forEach(k=>k.classList.remove('on'));
- const r=layout(lang).rev[ch];if(!r)return;
+ const r=layout(lang).rev[ch];if(!r){Hands.pose(null);return;}
  $(`.key[data-code="${r.code}"]`)?.classList.add('next');
  const f=FINGERS[r.code];$$(`.fg[data-f="${f}"]`).forEach(x=>x.classList.add('on'));
  let n=L(...FINGER_NAMES[f]);
  if(r.shift){const left=f>=4;$(`.key[data-code="${left?'ShiftLeft':'ShiftRight'}"]`)?.classList.add('next');$(`.fg[data-f="${left?0:7}"]`)?.classList.add('on');n+=' + Shift';}
- if(r.alt){$('.key[data-code="AltRight"]')?.classList.add('next');n=L('Right Alt','Alt ימני')+' + '+n+' · '+markName(ch);}
+ if(r.alt){$('.key[data-code="AltRight"]')?.classList.add('next');$('.handov .fg[data-f="8"][data-side="r"]')?.classList.add('on');n=L('Right Alt','Alt ימני')+' + '+n+' · '+markName(ch);}
+ Hands.pose(r.code,r.shift,r.alt);Hands.restack();
  const el=$('#fname');if(el)el.textContent=n;}
-function flash(code,ok){const k=$(`.key[data-code="${code}"]`);if(!k)return;const c=ok?'hit':'err';k.classList.add(c);setTimeout(()=>k.classList.remove(c),130);}
+function flash(code,ok){if(ok)Hands.tap(code);const k=$(`.key[data-code="${code}"]`);if(!k)return;const c=ok?'hit':'err';k.classList.add(c);setTimeout(()=>k.classList.remove(c),130);}
 
 // the typing screen
 // o: title, sub, steps[], lang, type, back, again(), and optionally timeLimit, more, mode, wallClock, top, onProgress, finish(result)
@@ -54,11 +57,11 @@ function typePage(o){
  const leave=()=>go(o.back||'home');
  function startStep(){
   active?.stop();document.activeElement?.blur();
-  const kb=S().showKb,hands=S().showHands;
+  const kb=S().showKb,hands=S().hands!=='off';
   V().innerHTML=head(esc(o.title),esc(o.sub||'')+(o.steps.length>1?` · ${L('Part','חלק')} ${step+1} / ${o.steps.length}`:''),`<button class="btn sm" id="again">↻ ${L('Restart','מתחילה')} (Tab)</button><button class="btn sm" id="back">✕ ${L('Leave','יציאה')} (Esc)</button>`)
    +`<div class="caps" id="caps" hidden>${L('Caps Lock is on','מקש Caps Lock דלוק')}</div>${o.top||''}<div class="typebox ${kb||hands?'':'solo'}" id="tb"></div>
-   <div class="live"><span><b id="lw">0</b>${L('wpm','תיבות לדקה')}</span><span><b id="la">100</b>%</span><span><b id="lt">0:00</b></span><span class="sp"></span><div class="bar" style="width:34%;align-self:center"><i id="lp" style="width:0"></i></div></div>${kb?keyboardHTML(o.lang):''}${hands?handsHTML():''}`;
-  $('#again').onclick=startStep;$('#back').onclick=leave;
+   <div class="live"><span><b id="lw">0</b>${L('wpm','תיבות לדקה')}</span><span><b id="la">100</b>%</span><span><b id="lt">0:00</b></span><span class="sp"></span><div class="bar" style="width:34%;align-self:center"><i id="lp" style="width:0"></i></div></div>${kb?keyboardHTML(o.lang):''}${hands?handsHTML(kb):''}`;
+  $('#again').onclick=startStep;$('#back').onclick=leave;Hands.init();
   active=new Typer({text:o.steps[step],lang:o.lang,el:$('#tb'),timeLimit:o.timeLimit||0,wallClock:o.wallClock,more:o.more,mode:o.mode,pace:paceFor(o.lang),
    onFix:()=>{const f=$('#fname');if(f)f.textContent=L('Press Backspace to fix the mistake','יש למחוק ולתקן');},
    onNext:c=>showNext(o.lang,c),onKey:flash,

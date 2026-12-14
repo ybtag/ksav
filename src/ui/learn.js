@@ -24,9 +24,9 @@ function tour(lang,i=0){
  go('learn');const T=tourSteps(lang),s=T[i];
  V().innerHTML=head(L('The keyboard','המקלדת'),`${langName(lang)} · <bdi>${i+1} / ${T.length}</bdi>`,`<button class="btn sm" id="back">✕ ${L('Leave','יציאה')} (Esc)</button>`)
   +`<div class="card"><h1>${s.h}</h1><p style="font-size:17px;min-height:52px">${s.p}</p><div class="row"><button class="btn" id="pv" ${i?'':'disabled'}>${L('Previous','הקודם')}</button><button class="btn pri" id="nx">${i+1<T.length?L('Next (Enter)','הבא (Enter)'):L('Now find the keys','עכשיו למצוא את המקשים')}</button></div></div>${keyboardHTML(lang)}${handsHTML()}`;
- $('.kb').classList.add('dim');
+ $('.kb').classList.add('dim');Hands.init();
  const todo=new Set(s.c);
- s.c.forEach(c=>{$$(`.key[data-code="${c}"]`).forEach(k=>k.classList.add('lit'));const f=c==='ShiftLeft'?0:c==='ShiftRight'?7:FINGERS[c];$$(`.fg[data-f="${f}"]`).forEach(x=>x.classList.add('on'));});
+ s.c.forEach(c=>{$$(`.key[data-code="${c}"]`).forEach(k=>k.classList.add('lit'));const f=c==='ShiftLeft'?0:c==='ShiftRight'?7:FINGERS[c];$$(`.fg[data-f="${f}"]`).forEach(x=>x.classList.add('on'));});Hands.restack();
  $('#fname').textContent=L('Try them: press each lit key','יש להקיש על כל מקש מואר');
  const next=()=>i+1<T.length?tour(lang,i+1):quizSetup(lang);
  $('#pv').onclick=()=>tour(lang,i-1);$('#nx').onclick=next;$('#back').onclick=()=>go('learn');
@@ -35,6 +35,7 @@ function tour(lang,i=0){
   if(e.key==='Enter'){if(e.target.closest?.('button'))return;e.preventDefault();if(!e.repeat)next();return;}
   if(e.code==='Space'||e.code==='Quote'||e.code==='Slash'||e.code==='Backspace')e.preventDefault();
   if(e.repeat)return;
+  if(s.c.includes(e.code))Hands.pose(e.code);
   if(todo.delete(e.code)){flash(e.code,true);$(`.key[data-code="${e.code}"]`)?.classList.add('done');beep('key');if(!todo.size){$('#fname').textContent=L('All of them. Press Enter to go on.','יפה! Enter להמשך.');beep('win');}}
   else if(!s.c.includes(e.code)&&$(`.key[data-code="${e.code}"]`)){flash(e.code,false);beep('err');}};
  document.activeElement?.blur();}
@@ -54,9 +55,9 @@ function quiz(lang,kind){
  go('learn');const set=quizChars(lang,kind),N=20;let q=[],n=0,first=0,missed=false;
  while(q.length<N){const c=pick(set);if(c!==q.at(-1))q.push(c);}
  V().innerHTML=head(L('Find the key','מצא את המקש'),langName(lang),`<button class="btn sm" id="back">✕ ${L('Leave','יציאה')} (Esc)</button>`)+`<div class="card" style="text-align:center"><div id="qc" style="font-size:72px;font-weight:600;line-height:1.3"></div><div class="mut" id="qn"></div></div>${keyboardHTML(lang)}${handsHTML()}`;
- $('.kb').classList.add('blank');$('#back').onclick=()=>quizSetup(lang);document.activeElement?.blur();
+ $('.kb').classList.add('blank');Hands.init();$('#back').onclick=()=>quizSetup(lang);document.activeElement?.blur();
  const t0=performance.now();
- const show=()=>{missed=false;$$('.key.next').forEach(k=>k.classList.remove('next'));$$('.fg.on').forEach(k=>k.classList.remove('on'));$('#fname').textContent='';$('#qc').textContent=showCh(lang,q[n]);$('#qn').innerHTML=`<bdi>${n+1} / ${N}</bdi>`;};
+ const show=()=>{missed=false;Hands.pose(null);$$('.key.next').forEach(k=>k.classList.remove('next'));$$('.fg.on').forEach(k=>k.classList.remove('on'));$('#fname').textContent='';$('#qc').textContent=showCh(lang,q[n]);$('#qn').innerHTML=`<bdi>${n+1} / ${N}</bdi>`;};
  show();
  keyHandler=e=>{
   if(e.key==='Escape')return quizSetup(lang);
@@ -123,7 +124,7 @@ function lessonIntro(lang,i,begin){
  V().innerHTML=head(L('New keys','מקשים חדשים'),L('Lesson ','שיעור ')+(i+1)+' · '+langName(lang),`<button class="btn sm" id="sk">${L('Skip (Enter)','דילוג (Enter)')}</button><button class="btn sm" id="back">✕ ${L('Leave','יציאה')} (Esc)</button>`)
   +`<div class="card" style="text-align:center"><div dir="${lang==='he'?'rtl':'ltr'}" class="row" style="justify-content:center;gap:26px">${cs.map(c=>`<span class="newch">${esc(showCh(lang,c))}</span>`).join('')}</div><div id="it" style="font-size:17px;margin-top:8px"></div></div>${keyboardHTML(lang)}${handsHTML()}`;
  const show=()=>{$$('.newch').forEach((x,j)=>{x.classList.toggle('on',j===n);x.classList.toggle('done',j<n);});showNext(lang,cs[n]);const r=layout(lang).rev[cs[n]];$('#it').innerHTML=`${L('Press','יש להקיש')} <b><bdi>${esc(showCh(lang,cs[n]))}</bdi></b> · ${L(...FINGER_NAMES[FINGERS[r.code]])}${r.shift?' + Shift':''}`;};
- $('#sk').onclick=begin;$('#back').onclick=()=>go('lessons');document.activeElement?.blur();show();
+ Hands.init();$('#sk').onclick=begin;$('#back').onclick=()=>go('lessons');document.activeElement?.blur();show();
  keyHandler=e=>{
   if(e.key==='Escape')return go('lessons');
   if(e.key==='Enter'){if(e.target.closest?.('button'))return;e.preventDefault();return begin();}
